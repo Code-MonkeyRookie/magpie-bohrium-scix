@@ -151,9 +151,9 @@ describe("login", () => {
 
   test("displayName：userName > email > 打码手机号 > JWT userId", () => {
     const jwt = `${b64({ alg: "RS256" })}.${b64({ identity: { userId: 12345 } })}.sig`;
-    expect(displayName({ userName: "bohrTEST", email: "a@b.c" }, jwt)).toBe("bohrTEST");
+    expect(displayName({ userName: "testUser", email: "a@b.c" }, jwt)).toBe("testUser");
     expect(displayName({ email: "a@b.c" }, jwt)).toBe("a@b.c");
-    expect(displayName({ phone: "13800138000" }, jwt)).toBe("138****8000");
+    expect(displayName({ phone: "10000000000" }, jwt)).toBe("100****0000");
     expect(displayName({}, jwt)).toBe("12345");
     expect(displayName(null, "not-a-jwt")).toBe("bohrium");
   });
@@ -161,12 +161,12 @@ describe("login", () => {
   test("resolveAccount：accountId 用 userName，uid 用 /account/info 的 userId", async () => {
     const realFetch = globalThis.fetch;
     globalThis.fetch = async () =>
-      new Response(JSON.stringify({ code: 0, data: { userId: 12345, userName: "bohrTEST", email: "" } }), { status: 200 });
+      new Response(JSON.stringify({ code: 0, data: { userId: 12345, userName: "testUser", email: "" } }), { status: 200 });
     try {
       const r = await resolveAccount("tok");
-      expect(r.accountId).toBe("bohrTEST");
+      expect(r.accountId).toBe("testUser");
       expect(r.uid).toBe("12345");
-      expect(r.info.userName).toBe("bohrTEST");
+      expect(r.info.userName).toBe("testUser");
     } finally {
       globalThis.fetch = realFetch;
     }

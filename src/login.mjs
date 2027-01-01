@@ -123,7 +123,7 @@ export async function fetchAccountInfo(token, { signal } = {}) {
   }
 }
 
-// 账号显示名：优先 userName（bohrXXXX），其次 email / 打码手机号，最后 JWT 里的 userId
+// 账号显示名：优先 userName（账号昵称），其次 email / 打码手机号，最后 JWT 里的 userId
 export function displayName(info, token) {
   const name = String(info?.userName || info?.userNameEn || info?.email || "").trim();
   if (name) return name;
