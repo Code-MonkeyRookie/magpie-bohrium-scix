@@ -3,7 +3,7 @@ import plugin, { _internal, PROVIDER } from "../index.mjs";
 import { buildModelDefs, FALLBACK_MODELS, modelsFromCatalog } from "../src/catalog.mjs";
 import { executionHeader, lastUserText, normalizeEffort, transformBody } from "../src/protocol.mjs";
 import { buildUsageCard } from "../src/usage.mjs";
-import { accountIdOf, startBrowserLogin } from "../src/login.mjs";
+import { accountIdOf, displayName, resolveAccount, startBrowserLogin } from "../src/login.mjs";
 import { upstreamFetch } from "../src/upstream.mjs";
 
 const b64 = (obj) => Buffer.from(JSON.stringify(obj), "utf-8").toString("base64url");
@@ -147,6 +147,29 @@ describe("login", () => {
     const jwt = `${b64({ alg: "RS256" })}.${b64({ identity: { userId: 12345 } })}.sig`;
     expect(accountIdOf(jwt)).toBe("12345");
     expect(accountIdOf("not-a-jwt")).toBeUndefined();
+  });
+
+  test("displayName：userName > email > 打码手机号 > JWT userId", () => {
+    const jwt = `${b64({ alg: "RS256" })}.${b64({ identity: { userId: 12345 } })}.sig`;
+    expect(displayName({ userName: "bohrTEST", email: "a@b.c" }, jwt)).toBe("bohrTEST");
+    expect(displayName({ email: "a@b.c" }, jwt)).toBe("a@b.c");
+    expect(displayName({ phone: "13800138000" }, jwt)).toBe("138****8000");
+    expect(displayName({}, jwt)).toBe("12345");
+    expect(displayName(null, "not-a-jwt")).toBe("bohrium");
+  });
+
+  test("resolveAccount：accountId 用 userName，uid 用 /account/info 的 userId", async () => {
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = async () =>
+      new Response(JSON.stringify({ code: 0, data: { userId: 12345, userName: "bohrTEST", email: "" } }), { status: 200 });
+    try {
+      const r = await resolveAccount("tok");
+      expect(r.accountId).toBe("bohrTEST");
+      expect(r.uid).toBe("12345");
+      expect(r.info.userName).toBe("bohrTEST");
+    } finally {
+      globalThis.fetch = realFetch;
+    }
   });
 
   test("startBrowserLogin：本地页含登录 iframe，POST /token 后 waitToken resolve", async () => {

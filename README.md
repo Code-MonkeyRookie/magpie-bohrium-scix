@@ -19,7 +19,7 @@
 | `src/login.mjs` | 浏览器登录：本地 HTTP + 官方登录页 iframe 桥接，JWT 里取 accountId |
 | `src/usage.mjs` | 光子余额卡片 + `refresh_token` 续期 |
 | `src/plugin.mjs` | 插件本体：`config` / `auth` / `provider` hooks |
-| `test/unit.test.mjs` | 纯函数单测（`bun test`，11 条） |
+| `test/unit.test.mjs` | 纯函数单测（`bun test`，13 条） |
 | `package.json` | npm 包描述 + `magpie` 字段（名称、摘要、`maxConcurrency`）+ `bun test` 脚本 |
 | `README.md` | 本文件 |
 | `LICENSE` | MIT |
@@ -43,6 +43,8 @@ magpie quota                          # 看光子余额卡片
    `https://platform.bohrium.com/login?business=Bohrium&channel=scix-desktop&lang=zh-cn&parent_origin=…&redirect=…&hls=1`，
    在官方登录页里用**手机号 + 验证码**（或扫码 / 邮箱）登录；官方页 postMessage 回 token，页面 POST 给本地服务，自动写入登录态。
 2. **brmToken** —— 粘贴 brmToken（浏览器 F12 → `document.cookie` 里的 `brmToken=…`，或 `bohrium-proxy/config.json` 的 `bohrium_token`）。
+
+账号显示名：登录完成后读 `/bohrapi/v1/account/info`，用 `userName`（`bohrXXXX`）当 `accountId`；`userId` 只存成 `uid`，重登时用来对上同一个账号。资料拿不到才退回 userId 数字或 JWT 里的 id。
 
 登录后模型在 agent 里叫 `bohrium-scix/<模型 id>`，例如：
 
@@ -94,7 +96,7 @@ magpie plugin add ./bohrium-magpie          ✓ added
 magpie plugin login bohrium-scix            ✓ signed in
 magpie provider test bohrium-scix           ✓ chat 1695 ms · kimi-k3.2-flash（provider.models 拉到官方目录 10 个模型）
 magpie provider test bohrium-scix dsflash-high   ✓ chat 855 ms · dsflash-high
-bun test                                    11 pass（catalog / protocol / usage / login / upstreamFetch / 入口）
+bun test                                    13 pass（catalog / protocol / usage / login / upstreamFetch / 入口）
 magpie quota                                bohrium-scix · 光子 · 光子余额 <余额> · ▸ 续期 brmToken（90 天）
 magpie quota action bohrium-scix refresh-token          ✓ brmToken 已续期（新的 90 天）
 magpie plugin login bohrium-scix（选 1 浏览器登录）         打印 http://127.0.0.1:<port>/ → 页面 iframe 载入官方登录页 → POST token 后 ✓ signed in

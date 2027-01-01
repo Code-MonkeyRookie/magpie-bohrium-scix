@@ -1,6 +1,8 @@
 // 浏览器登录（手机号验证码 / 扫码）：本地起一个小 HTTP 服务，页面的 iframe 嵌官方登录页，
 // 登录成功后官方页 postMessage 回 token，接住后交给 magpie。
 import http from "node:http";
+import { ACCOUNT_INFO_PATH, ORIGIN } from "./constants.mjs";
+import { authHeaders } from "./protocol.mjs";
 
 const LOGIN_PAGE_HTML = `<!doctype html>
 <html lang="zh-CN">
@@ -107,4 +109,32 @@ export function accountIdOf(token) {
     if (id != null && String(id).trim()) return String(id).trim();
   } catch {}
   return undefined;
+}
+
+// 读账号资料（/account/info）：userId / userName / email / phone 等
+export async function fetchAccountInfo(token, { signal } = {}) {
+  try {
+    const res = await fetch(ORIGIN + ACCOUNT_INFO_PATH, { headers: authHeaders(token), signal });
+    if (!res.ok) return null;
+    const j = await res.json();
+    return j?.data || null;
+  } catch {
+    return null;
+  }
+}
+
+// 账号显示名：优先 userName（bohrXXXX），其次 email / 打码手机号，最后 JWT 里的 userId
+export function displayName(info, token) {
+  const name = String(info?.userName || info?.userNameEn || info?.email || "").trim();
+  if (name) return name;
+  const phone = String(info?.phone || "").trim();
+  if (phone.length >= 7) return `${phone.slice(0, 3)}****${phone.slice(-4)}`;
+  return accountIdOf(token) || "bohrium";
+}
+
+// 登录完成 / 读取账号时用：accountId 给人看（userName），uid 给 magpie 认账号（稳定的 userId）
+export async function resolveAccount(token, { signal } = {}) {
+  const info = await fetchAccountInfo(token, { signal });
+  const uid = String(info?.userId ?? accountIdOf(token) ?? "").trim() || undefined;
+  return { accountId: displayName(info, token), uid, info };
 }

@@ -2,7 +2,7 @@
 import { LLM_BASE, PROVIDER } from "./constants.mjs";
 import { buildModelDefs, fetchCatalog } from "./catalog.mjs";
 import { upstreamFetch } from "./upstream.mjs";
-import { accountIdOf, startBrowserLogin } from "./login.mjs";
+import { resolveAccount, startBrowserLogin } from "./login.mjs";
 import { buildUsageCard, fetchIntegral, refreshToken } from "./usage.mjs";
 
 export const PhotonPlugin = async ({ client, magpie } = {}) => ({
@@ -32,12 +32,13 @@ export const PhotonPlugin = async ({ client, magpie } = {}) => ({
             async callback() {
               try {
                 const token = await login.waitToken();
-                const accountId = accountIdOf(token);
+                const { accountId, uid } = await resolveAccount(token);
                 return {
                   type: "success",
                   access: token,
                   refresh: "",
-                  ...(accountId ? { accountId } : {}),
+                  accountId,
+                  ...(uid ? { uid } : {}),
                   metadata: { source: "browser" },
                 };
               } finally {
