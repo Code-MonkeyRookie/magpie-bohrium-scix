@@ -1,11 +1,13 @@
-// magpie-bohrium-scix — 玻尔·科学空间（Bohrium SciX）大模型光子通道的 Magpie / OpenCode provider 插件
+// magpie-bohrium-scix — Bohrium SciX 大模型光子通道的 Magpie / OpenCode provider 插件
 //
-// 登录：粘贴浏览器 cookie 里的 brmToken（90 天 JWT，config.json / 抓包都能拿到）。
+// 登录：浏览器登录（手机号验证码 / 扫码）或粘贴 brmToken（90 天 JWT）。
 // 请求：magpie 网关把各种 API 翻译成 OpenAI chat/completions，经本插件的 fetch 补上
-//       X-Bohrium-Platform: web 和每次重新生成的 x-scix-execution，转发到 SciX LLM 网关；
+//       X-Bohrium-Platform: web 和每次重新生成的 x-scix-execution，转发到上游 LLM 网关；
 //       上游本来就返回 OpenAI 的 JSON / SSE，所以响应直接原样回去。
 // 额度：account/user/integral 的光子余额（balance / totalCost / totalExpired）。
 // 动作：额度卡片上一个「续期 brmToken」按钮（platform-gateway/account/refresh_token）。
+// 模型：运行时读官方目录 /scix/llm/models?tag=…（每模型的 reasoning_efforts 思考档位、
+//       context_window / max_output_tokens / usageMultiplier / input），离线用 FALLBACK_MODELS 兜底。
 
 import http from "node:http";
 import { randomBytes, randomUUID } from "node:crypto";
@@ -13,99 +15,81 @@ import { randomBytes, randomUUID } from "node:crypto";
 export const PROVIDER = "bohrium-scix";
 const ORIGIN = "https://www.bohrium.com";
 const LLM_BASE = `${ORIGIN}/bohrapi/v1/sigma-search/api/v1/scix/llm`;
+const CATALOG_PATH = "/bohrapi/v1/sigma-search/api/v1/scix/llm/models";
 const CHAT_TAG = "shrimp-brain-v2";
 const BROWSER_UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 const INTEGRAL_PATH = "/bohrapi/v1/account/user/integral";
 const REFRESH_PATH = "/platform-gateway/v1/account/refresh_token";
 
-// 对外模型名 -> 上游 id / 上下文 / 输出 / 倍率 / 是否收图
-export const MODELS = {
-  "deepseek-v4.1-flash": {
-    id: "dsflash-high",
-    name: "DeepSeek V4.1 Flash",
-    context: 1000000,
-    output: 384000,
-    rate: 0.11,
-    image: true,
-    tag: "0.11x",
-  },
-  "deepseek-v4-pro": {
-    id: "dspro-high",
-    name: "DeepSeek V4 Pro",
-    context: 1000000,
-    output: 384000,
-    rate: 0.5,
-    image: false,
-    tag: "0.5x",
-  },
-  "kimi-k3": {
-    id: "kimi-k3",
-    name: "Kimi K3",
-    context: 1050000,
-    output: 128000,
-    rate: 2,
-    image: true,
-    tag: "2x",
-  },
-  "kimi-k3.1-pro": {
-    id: "kimi-k3.1-pro",
-    name: "Kimi K3.1 Pro",
-    context: 1000000,
-    output: 128000,
-    rate: 2,
-    image: true,
-    tag: "2x",
-  },
-  "glm-5.4": {
-    id: "glm-5.4",
-    name: "GLM-5.4",
-    context: 1000000,
-    output: 131072,
-    rate: 2.48,
-    image: true,
-    tag: "2.48x",
-  },
-  "glm-5.3-flash": {
-    id: "glm-5.3f",
-    name: "GLM-5.3 Flash",
-    context: 1000000,
-    output: 131072,
-    rate: 0.27,
-    image: true,
-    tag: "0.27x",
-  },
-  "qwen4-max": {
-    id: "qwen4-max",
-    name: "Qwen4 Max",
-    context: 1000000,
-    output: 262144,
-    rate: 1.26,
-    image: true,
-    tag: "1.26x",
-  },
-};
+// 官方模型目录的离线快照（2027-01-01 取，按官方 sortOrder 排）：visible 的 10 个模型
+export const FALLBACK_MODELS = [
+  { id: "fast", name: "快速", efforts: ["low"], context: 1000000, output: 384000, input: ["text", "image"], rate: 0.11 },
+  { id: "dsflash-high", name: "DeepSeek V4.1 Flash 1214", efforts: ["low", "high", "max"], context: 1000000, output: 384000, input: ["text", "image"], rate: 0.11 },
+  { id: "dspro-high", name: "DeepSeek V4 Pro", efforts: ["low", "high", "max"], context: 1000000, output: 384000, input: ["text"], rate: 0.5 },
+  { id: "kimi-k3", name: "Kimi K3", efforts: ["low", "high", "max"], context: 1050000, output: 128000, input: ["text", "image"], rate: 2 },
+  { id: "kimi-k3.2-flash", name: "Kimi K3.2 Flash", efforts: ["low", "high", "max"], context: 1000000, output: 131072, input: ["text", "image"], rate: 0.22 },
+  { id: "kimi-k3.1-pro", name: "Kimi K3.1 Pro", efforts: ["low", "high", "max"], context: 1000000, output: 128000, input: ["text", "image"], rate: 2 },
+  { id: "glm-5.3f", name: "GLM-5.3-Flash", efforts: ["low", "high", "max"], context: 1000000, output: 131072, input: ["text", "image"], rate: 0.27 },
+  { id: "glm-5.4", name: "GLM-5.4", efforts: ["low", "high", "max"], context: 1000000, output: 131072, input: ["text", "image"], rate: 2.48 },
+  { id: "qwen4-max", name: "Qwen4-Max", efforts: ["low", "high", "max"], context: 1000000, output: 262144, input: ["text", "image"], rate: 1.26 },
+  { id: "minimax-m4", name: "MiniMax M4", efforts: ["low", "high", "max"], context: 1000000, output: 262144, input: ["text", "image"], rate: 0.74 },
+];
 
-const ALIAS_BY_NATIVE = Object.fromEntries(
-  Object.entries(MODELS).map(([alias, m]) => [m.id, alias])
-);
+// 一条模型记录 -> magpie 的 Model 定义；variants 的 key 就是官方 reasoning_efforts（低/高/最高 对应 low/high/max）
+function modelDef(entry) {
+  const efforts = Array.isArray(entry.efforts) ? entry.efforts : [];
+  const def = {
+    id: entry.id,
+    name: entry.name || entry.id,
+    limit: { context: entry.context || 1000000, output: entry.output || 128000 },
+    tool_call: true,
+    modalities: { input: entry.input && entry.input.length ? entry.input : ["text"] },
+  };
+  if (efforts.length) {
+    def.reasoning = true;
+    const variants = {};
+    for (const e of efforts) variants[e] = {};
+    def.variants = variants;
+  }
+  if (typeof entry.rate === "number") {
+    def.rate = entry.rate;
+    def.tag = entry.rate + "x";
+  }
+  return def;
+}
+
+function defsFromEntries(entries) {
+  const out = {};
+  for (const e of entries) out[e.id] = modelDef(e);
+  return out;
+}
 
 function buildModelDefs() {
-  const out = {};
-  for (const [alias, m] of Object.entries(MODELS)) {
-    out[alias] = {
-      id: m.id, // 请求体里的 model 用上游 id
-      name: m.name,
-      limit: { context: m.context, output: m.output },
-      reasoning: true,
-      tool_call: true,
-      modalities: { input: m.image ? ["text", "image"] : ["text"] },
-      variants: { low: {}, high: {}, max: {} },
-      rate: m.rate,
-      tag: m.tag,
-    };
+  return defsFromEntries(FALLBACK_MODELS);
+}
+
+// 官方 /scix/llm/models 的 data 数组 -> magpie 模型表（只要 visible 的）
+function modelsFromCatalog(data) {
+  if (!Array.isArray(data)) return {};
+  const entries = [];
+  for (const m of data) {
+    if (!m || !m.id) continue;
+    const p = m.presentation || {};
+    if (m.hidden === true || p.visible === false) continue;
+    entries.push({
+      id: m.id,
+      name: p.name || m.name || m.id,
+      efforts: Array.isArray(m.reasoning_efforts) ? m.reasoning_efforts : [],
+      context: m.context_window || 1000000,
+      output: m.max_output_tokens || 128000,
+      input: Array.isArray(m.input) ? m.input : ["text"],
+      rate: typeof p.usageMultiplier === "number" ? p.usageMultiplier : undefined,
+      sort: typeof p.sortOrder === "number" ? p.sortOrder : 9999,
+    });
   }
-  return out;
+  entries.sort((a, b) => a.sort - b.sort);
+  return defsFromEntries(entries);
 }
 
 // --------------------------------------------------------------------------- //
@@ -175,14 +159,12 @@ function makeTraceparent() {
   return `00-${trace}-${span}-01`;
 }
 
-// 把网关翻译好的 OpenAI chat/completions 请求改成 SciX 上游要的样子
+// 把网关翻译好的 OpenAI chat/completions 请求改成上游要的样子
 function transformBody(payload) {
   const body = { ...payload };
 
-  // 对外别名 → 上游 id（正常情况下 magpie 已经用 model.id 了，这里兜底）
-  const reqModel = String(body.model || "");
-  if (MODELS[reqModel]) body.model = MODELS[reqModel].id;
-  else if (!ALIAS_BY_NATIVE[reqModel]) body.model = reqModel;
+  // 模型 key 就是官方模型 id（key == id），原样透传
+  body.model = String(body.model || "");
 
   delete body.model_format;
   delete body.store;
@@ -205,7 +187,7 @@ function transformBody(payload) {
 // --------------------------------------------------------------------------- //
 // fetch 包装
 // --------------------------------------------------------------------------- //
-async function bohriumFetch(token, input, init) {
+async function upstreamFetch(token, input, init) {
   let url;
   let baseInit = init || {};
   if (typeof input === "string") url = input;
@@ -284,7 +266,7 @@ const LOGIN_PAGE_HTML = `<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>Bohrium 登录</title>
+<title>登录</title>
 <style>
   html,body{margin:0;height:100%;font-family:system-ui,sans-serif}
   #tip{padding:8px 14px;background:#111827;color:#fff;font-size:13px}
@@ -292,7 +274,7 @@ const LOGIN_PAGE_HTML = `<!doctype html>
 </style>
 </head>
 <body>
-<div id="tip">正在加载玻尔登录页…（手机号验证码 / 扫码登录后会自动完成）</div>
+<div id="tip">正在加载登录页…（手机号验证码 / 扫码登录后会自动完成）</div>
 <iframe id="f" allow="clipboard-write; clipboard-read"></iframe>
 <script>
 (function(){
@@ -389,7 +371,7 @@ function accountIdOf(token) {
 // --------------------------------------------------------------------------- //
 // 插件
 // --------------------------------------------------------------------------- //
-const BohriumScixPlugin = async ({ client, magpie } = {}) => ({
+const PhotonPlugin = async ({ client, magpie } = {}) => ({
   // 未登录前先声明 provider 与默认模型
   config: async (cfg) => {
     cfg.provider ??= {};
@@ -411,7 +393,7 @@ const BohriumScixPlugin = async ({ client, magpie } = {}) => ({
           const login = await startBrowserLogin();
           return {
             url: login.url,
-            instructions: "在弹出的页面里用手机号验证码或扫码登录玻尔，登录成功后会自动完成。",
+            instructions: "在弹出的页面里用手机号验证码或扫码登录 Bohrium，登录成功后会自动完成。",
             method: "auto",
             async callback() {
               try {
@@ -445,7 +427,7 @@ const BohriumScixPlugin = async ({ client, magpie } = {}) => ({
       return {
         baseURL: LLM_BASE,
         apiKey: token,
-        fetch: (input, init) => bohriumFetch(token, input, init),
+        fetch: (input, init) => upstreamFetch(token, input, init),
       };
     },
 
@@ -459,7 +441,7 @@ const BohriumScixPlugin = async ({ client, magpie } = {}) => ({
           headers: authHeaders(token),
         });
         if (!res.ok) {
-          return { error: `Bohrium 返回 HTTP ${res.status}`, windows: [] };
+          return { error: `上游返回 HTTP ${res.status}`, windows: [] };
         }
         const j = await res.json();
         const d = j?.data || {};
@@ -520,18 +502,28 @@ const BohriumScixPlugin = async ({ client, magpie } = {}) => ({
     },
   },
 
-  // 模型固定 7 个（config hook 里已声明），这里把 provider.models 原样交回去
+  // 账号级模型目录：拿官方 /scix/llm/models 刷新（含 reasoning_efforts / 倍率 / 上下文）；失败就用 config 里的兜底
   provider: {
     id: PROVIDER,
-    async models(provider) {
-      return provider?.models || buildModelDefs();
+    async models(provider, { auth } = {}) {
+      const fallback = provider?.models || buildModelDefs();
+      const token = auth?.key || auth?.access || "";
+      if (!token) return fallback;
+      try {
+        const res = await fetch(`${ORIGIN}${CATALOG_PATH}?tag=${CHAT_TAG}`, { headers: authHeaders(token) });
+        if (!res.ok) return fallback;
+        const j = await res.json();
+        const models = modelsFromCatalog(j?.data);
+        return Object.keys(models).length ? models : fallback;
+      } catch {
+        return fallback;
+      }
     },
   },
 });
 
 // 测试/脚本可用
 export const _internal = {
-  MODELS,
   buildModelDefs,
   transformBody,
   executionHeader,
@@ -539,9 +531,11 @@ export const _internal = {
   normalizeEffort,
   startBrowserLogin,
   accountIdOf,
-  bohriumFetch,
+  upstreamFetch,
+  modelsFromCatalog,
+  FALLBACK_MODELS,
   LLM_BASE,
   PROVIDER,
 };
 
-export default { id: PROVIDER, server: BohriumScixPlugin };
+export default { id: PROVIDER, server: PhotonPlugin };
