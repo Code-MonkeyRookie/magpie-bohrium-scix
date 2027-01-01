@@ -7,12 +7,20 @@
 - 额度卡片：光子余额（`balance` / 已用 / 已过期）
 - 卡片按钮：`续期 brmToken（90 天）`（调 `platform-gateway/account/refresh_token`，新 JWT 直接写回登录态）
 
-## 文件
+## 文件 / 目录
 
 | 文件 | 说明 |
 |---|---|
-| `index.mjs` | 插件本体（默认导出 `{ id, server }`） |
-| `package.json` | npm 包描述 + `magpie` 字段（名称、摘要、`maxConcurrency`） |
+| `index.mjs` | 插件入口：默认导出 `{ id, server }`，重导出 `_internal` 等 |
+| `src/constants.mjs` | 上游地址、tag、UA、接口路径 |
+| `src/protocol.mjs` | 请求体归一：`transformBody` / `executionHeader` / `normalizeEffort` / `authHeaders` |
+| `src/catalog.mjs` | 官方模型目录解析 + 离线兜底快照：`FALLBACK_MODELS` / `modelsFromCatalog` / `fetchCatalog` |
+| `src/upstream.mjs` | fetch 包装：补鉴权头 / `x-scix-execution` / 改 body / 浏览器 UA |
+| `src/login.mjs` | 浏览器登录：本地 HTTP + 官方登录页 iframe 桥接，JWT 里取 accountId |
+| `src/usage.mjs` | 光子余额卡片 + `refresh_token` 续期 |
+| `src/plugin.mjs` | 插件本体：`config` / `auth` / `provider` hooks |
+| `test/unit.test.mjs` | 纯函数单测（`bun test`，11 条） |
+| `package.json` | npm 包描述 + `magpie` 字段（名称、摘要、`maxConcurrency`）+ `bun test` 脚本 |
 | `README.md` | 本文件 |
 | `LICENSE` | MIT |
 
@@ -86,6 +94,7 @@ magpie plugin add ./bohrium-magpie          ✓ added
 magpie plugin login bohrium-scix            ✓ signed in
 magpie provider test bohrium-scix           ✓ chat 1695 ms · kimi-k3.2-flash（provider.models 拉到官方目录 10 个模型）
 magpie provider test bohrium-scix dsflash-high   ✓ chat 855 ms · dsflash-high
+bun test                                    11 pass（catalog / protocol / usage / login / upstreamFetch / 入口）
 magpie quota                                bohrium-scix · 光子 · 光子余额 <余额> · ▸ 续期 brmToken（90 天）
 magpie quota action bohrium-scix refresh-token          ✓ brmToken 已续期（新的 90 天）
 magpie plugin login bohrium-scix（选 1 浏览器登录）         打印 http://127.0.0.1:<port>/ → 页面 iframe 载入官方登录页 → POST token 后 ✓ signed in
