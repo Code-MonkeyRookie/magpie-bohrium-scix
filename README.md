@@ -84,7 +84,8 @@ magpie claude bohrium-scix/dsflash-high
 ```
 magpie plugin add ./bohrium-magpie          ✓ added
 magpie plugin login bohrium-scix            ✓ signed in
-magpie provider test bohrium-scix           ✓ chat 1639 ms · glm-5.3-flash
+magpie provider test bohrium-scix           ✓ chat 1695 ms · kimi-k3.2-flash（provider.models 拉到官方目录 10 个模型）
+magpie provider test bohrium-scix dsflash-high   ✓ chat 855 ms · dsflash-high
 magpie quota                                bohrium-scix · 光子 · 光子余额 <余额> · ▸ 续期 brmToken（90 天）
 magpie quota action bohrium-scix refresh-token          ✓ brmToken 已续期（新的 90 天）
 magpie plugin login bohrium-scix（选 1 浏览器登录）         打印 http://127.0.0.1:<port>/ → 页面 iframe 载入官方登录页 → POST token 后 ✓ signed in
@@ -108,7 +109,7 @@ magpie plugin login bohrium-scix（选 1 浏览器登录）         打印 http:
 - 手机号验证码/扫码登录靠的是官方登录页的 iframe + postMessage，官方改登录页就得跟着改
 - token 续期只有额度卡片按钮（没做定时自动续期）
 - 模型目录靠官方 `/scix/llm/models`，接口改了要跟；离线快照要手动更新
-- 没发布到 npm / GitHub（要进 Discover 需建仓库并打 `magpie-plugin` topic）
+- 已发布到 GitHub（<https://github.com/Code-MonkeyRookie/magpie-bohrium-scix>，public，已打 `magpie-plugin` topic），可以直接 `magpie plugin add` 仓库 URL；还没发布到 npm
 - 没做 check-in / 每日任务
 
 ## 调试
