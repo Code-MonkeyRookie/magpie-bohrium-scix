@@ -22,6 +22,7 @@
 | `test/unit.test.mjs` | 纯函数单测（`bun test`，13 条） |
 | `package.json` | npm 包描述 + `magpie` 字段（名称、摘要、`maxConcurrency`）+ `bun test` 脚本 |
 | `README.md` | 本文件 |
+| `icon.svg` | 插件 logo（512×512，圆角六边形 + 轨道/光子点；`package.json` 的 `magpie.icon` 以 data URI 内嵌同一份） |
 | `LICENSE` | MIT |
 
 ## 安装 / 登录

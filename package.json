@@ -1,6 +1,6 @@
 {
   "name": "magpie-bohrium-scix",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "Magpie / OpenCode provider plugin: Bohrium SciX 大模型光子通道 — 浏览器登录（手机验证码/扫码）或 brmToken，官方模型目录（含思考档位 / 倍率 / 图片）、光子余额卡片、brmToken 续期",
   "type": "module",
   "main": "./index.mjs",
@@ -12,6 +12,7 @@
     "index.mjs",
     "src",
     "test",
+    "icon.svg",
     "README.md",
     "LICENSE"
   ],
@@ -36,7 +37,8 @@
     "summary": {
       "zh": "把 Bohrium SciX 的大模型光子通道接进 Magpie：浏览器登录（手机验证码 / 扫码）或粘贴 brmToken，官方模型目录（思考档位 / 倍率 / 图片），光子余额卡片，一键续期 token。",
       "en": "Bohrium SciX (photon) models for magpie: browser sign-in or brmToken, official model catalog with reasoning levels, photon balance card, token renewal."
-    }
+    },
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiB2aWV3Qm94PSIwIDAgNTEyIDUxMiI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzBiMTIyMCIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxOTFkM2YiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImciIHgxPSIwLjEiIHkxPSIwIiB4Mj0iMC45IiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzIyZDNlZSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjAuNTUiIHN0b3AtY29sb3I9IiM2MzY2ZjEiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjYTg1NWY3Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPHJhZGlhbEdyYWRpZW50IGlkPSJjb3JlIiBjeD0iMC4zNSIgY3k9IjAuMyIgcj0iMC44NSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI2ZmZmZmZiIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjAuNDUiIHN0b3AtY29sb3I9IiM2N2U4ZjkiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjN2MzYWVkIi8+CiAgICA8L3JhZGlhbEdyYWRpZW50PgogIDwvZGVmcz4KICA8cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9IjExNiIgZmlsbD0idXJsKCNiZykiLz4KICA8ZyB0cmFuc2Zvcm09InJvdGF0ZSgtMzIgMjU2IDI1NikiPgogICAgPGVsbGlwc2UgY3g9IjI1NiIgY3k9IjI1NiIgcng9IjIwMCIgcnk9IjgyIiBmaWxsPSJub25lIiBzdHJva2U9IiNlMGU3ZmYiIHN0cm9rZS1vcGFjaXR5PSIwLjUiIHN0cm9rZS13aWR0aD0iMTQiLz4KICAgIDxjaXJjbGUgY3g9IjQ1NiIgY3k9IjI1NiIgcj0iMTkiIGZpbGw9IiNmZmZmZmYiLz4KICA8L2c+CiAgPHBvbHlnb24gcG9pbnRzPSIyNTYsMTE2IDM3NywxODYgMzc3LDMyNiAyNTYsMzk2IDEzNSwzMjYgMTM1LDE4NiIgZmlsbD0idXJsKCNnKSIgZmlsbC1vcGFjaXR5PSIwLjIiIHN0cm9rZT0idXJsKCNnKSIgc3Ryb2tlLXdpZHRoPSIyNCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogIDxjaXJjbGUgY3g9IjI1NiIgY3k9IjI1NiIgcj0iNjQiIGZpbGw9InVybCgjY29yZSkiLz4KPC9zdmc+Cg=="
   },
   "scripts": {
     "test": "bun test"
