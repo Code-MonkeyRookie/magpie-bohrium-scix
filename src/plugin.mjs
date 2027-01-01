@@ -2,7 +2,7 @@
 import { LLM_BASE, PROVIDER } from "./constants.mjs";
 import { buildModelDefs, fetchCatalog } from "./catalog.mjs";
 import { upstreamFetch } from "./upstream.mjs";
-import { resolveAccount, startBrowserLogin } from "./login.mjs";
+import { accountIdOf, resolveAccount, startBrowserLogin } from "./login.mjs";
 import { buildUsageCard, fetchIntegral, refreshToken } from "./usage.mjs";
 
 export const PhotonPlugin = async ({ client, magpie } = {}) => ({
@@ -49,9 +49,42 @@ export const PhotonPlugin = async ({ client, magpie } = {}) => ({
         },
       },
       {
-        type: "api",
-        label: "Bohrium brmToken",
-        placeholder: "F12 → Application → Cookies → www.bohrium.com → brmToken 的 Value（eyJhbGciOi…）",
+        // 粘贴 brmToken：用带 prompts 的 oauth 方式收 token，这样能校验 token 并把账号名设成 nickname
+        // （type:"api" 的 authorize 拿不到用户输入的 key，没有 accountId 时 magpie 只能显示 "API key …末4位"）
+        type: "oauth",
+        label: "Bohrium brmToken（粘贴）",
+        prompts: [
+          {
+            type: "password",
+            key: "token",
+            message: "粘贴 brmToken（F12 → Application → Cookies → www.bohrium.com → brmToken 的 Value）",
+            placeholder: "eyJhbGciOi…",
+          },
+        ],
+        async authorize(inputs) {
+          const token = String(inputs?.token || "").trim();
+          return {
+            url: "",
+            method: "auto",
+            instructions: "粘贴 brmToken 后继续，校验通过会自动完成。",
+            async callback() {
+              if (!token) return { type: "failed", error: "没填 brmToken" };
+              const { accountId, uid, info } = await resolveAccount(token);
+              if (!info && !accountIdOf(token)) {
+                return { type: "failed", error: "brmToken 无效或已过期（读不到账号信息）" };
+              }
+              return {
+                type: "success",
+                key: token,
+                access: token,
+                refresh: "",
+                accountId,
+                ...(uid ? { uid } : {}),
+                metadata: { source: "token" },
+              };
+            },
+          };
+        },
       },
     ],
 

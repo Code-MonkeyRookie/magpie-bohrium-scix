@@ -246,6 +246,10 @@ describe("plugin entry", () => {
     expect(plugin.id).toBe("bohrium-scix");
     const srv = await plugin.server({});
     expect(srv.auth.methods.length).toBe(2);
+    // 粘贴 brmToken 的登录方式是带 prompts 的 oauth（type:"api" 的 authorize 拿不到输入的 key）
+    expect(srv.auth.methods[1].type).toBe("oauth");
+    expect(srv.auth.methods[1].prompts[0].key).toBe("token");
+    expect(srv.auth.methods[1].prompts[0].type).toBe("password");
     const cfg = {};
     await srv.config(cfg);
     const p = cfg.provider[PROVIDER];

@@ -1,6 +1,6 @@
 {
   "name": "magpie-bohrium-scix",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Magpie / OpenCode provider plugin: Bohrium SciX 大模型光子通道 — 浏览器登录（手机验证码/扫码）或 brmToken，官方模型目录（含思考档位 / 倍率 / 图片）、光子余额卡片、brmToken 续期",
   "type": "module",
   "main": "./index.mjs",
