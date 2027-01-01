@@ -51,7 +51,7 @@ export const PhotonPlugin = async ({ client, magpie } = {}) => ({
       {
         type: "api",
         label: "Bohrium brmToken",
-        placeholder: "浏览器 cookie 里的 brmToken（eyJhbGciOi…）",
+        placeholder: "F12 → Application → Cookies → www.bohrium.com → brmToken 的 Value（eyJhbGciOi…）",
       },
     ],
 
